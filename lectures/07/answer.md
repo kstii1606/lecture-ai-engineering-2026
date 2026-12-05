@@ -8,16 +8,65 @@
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+     {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：website_bucket_name = "simplechat-web-f78bf7a97239515bef96b0ceca"
+- STEP 4 の `cloudfront_distribution_id`：EJSB9SMS1WL7G
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+　RequestId: ec9b71ce-0f06-4ee5-bf12-1288af78defd
+　Duration: 5755.37 ms
+　Billed Duration: 6110 ms
+　Memory Size: 128 MB
+　Max Memory Used: 90 MB  Init Duration: 354.57 ms
 ```
 
 - 気づき・疑問：
@@ -26,20 +75,42 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎 / 実装
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+　　動作　使ったモデル：us.amazon.nova-lite-v1:0
+　　　　　トークン数：入力5 出力512 / 実行時間：5755.37ms
+　　公開範囲　指定ユーザーのみ、ログインしないと使えない
+　　構成　aws_lambda_function.chat
+　　月額試算　aws pricing calculatorで試算
+　　　　　　　米国東部（バージニア北部）　オンデマンド-スタンダード Amazon Nova Lite / Micro
+　　　　　　　平均リクエスト/分:1 時間/日:8 平均入力トークン/リクエスト:5 平均出力トークン:512
+　　　　　　　$1.77 / 1.03
 - AI ツールを使った箇所と、自分で確かめた範囲：
+　　Bedrockのモデルによる回答の違いとaws pricing calculatorで試算したコスト比較
 - 気づき・疑問：
+　　モデルの適切な設定が必要
+　　　Amazon Nova Micro：テキストのみに対応
+　　　Amazon Nova Lite：テキスト以外に画像や音声、動画に対応
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
+- 変更したところと理由：Bedrockのモデル変更
 - plan の差分（最後の行と、変わるリソース）：
+　　最後の行　website_bucket_name = "simplechat-web-f78bf7a97239515bef96b0ceca"
+　　変わるリソース　model_id = "us.amazon.nova-micro-v1:0"
+　　　Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
 - 変更の前後の結果（同じ質問での違い）：
+　　質問 "Bedrockについて教えて"
+　　　nova-lite  "マイクロソフトが開発・提供するゲーム「Minecraft」における地下層の名称です"
+　　　　トークン数：入力5 出力512 / 実行時間：5755.37ms
+　　　nova-micro "いくつかの異なる文脈や分野で使われる用語で、それぞれの意味が異なる場合があります"
+　　　　トークン数：入力5 出力393 / 実行時間：3573.40ms
 - 戻し方と、戻した結果：
+　　Changes to Outputs:
+　　~ model_id = "us.amazon.nova-micro-v1:0" -> "us.amazon.nova-lite-v1:0"
 
 ### 発展1 の記録
 
